@@ -787,13 +787,13 @@
             };
 
             // --- LÓGICA DRAG & DROP ---
-            const handleDragStart = (e, charId) => e.dataTransfer.setData('charId', charId);
+            const handleDragStart = (e, charId) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('charId', charId); e.dataTransfer.setData('text/plain', charId); };
             const handleDragOver = (e) => e.preventDefault();
 
             const handleDrop = (e, newLocation, targetCharId = null) => {
                 e.preventDefault(); e.stopPropagation(); setDragOverCharId(null);
                 
-                const charId = e.dataTransfer.getData('charId');
+                const charId = e.dataTransfer.getData('charId') || e.dataTransfer.getData('text/plain');
                 if (!charId || charId === targetCharId) return;
 
                 let capacityFull = false;
@@ -1025,9 +1025,9 @@
                              }}>
                             
                             {!isDisabled && (
-                                <button onClick={() => openEditModal(char)} className="absolute inset-0 bg-slate-900/90 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center gap-1.5 transition-opacity z-10 text-white font-extrabold border border-slate-650" title={t('editChar')}>
+                                <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') openEditModal(char); }} onClick={() => openEditModal(char)} className="cursor-grab absolute inset-0 bg-slate-900/90 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center gap-1.5 transition-opacity z-10 text-white font-extrabold border border-slate-650" title={t('editChar')}>
                                     <Icons.Edit2 size={14} /> <span className="text-[10px] tracking-wide uppercase">{t('editShort')}</span>
-                                </button>
+                                </div>
                             )}
 
                             {/* Informações da Esquerda: Classe e Nick/Roster */}
