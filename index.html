@@ -18,6 +18,7 @@
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     
     <!-- React & ReactDOM -->
+    <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin></script>
     <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
     
@@ -59,6 +60,10 @@
         );
 
         const Icons = {
+            Reset: (p) => <Icon {...p} path={<><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></>} />,
+            ChevronLeft: (p) => <Icon {...p} strokeWidth="2.5" path={<polyline points="15 18 9 12 15 6"/>} />,
+            ChevronRight: (p) => <Icon {...p} strokeWidth="2.5" path={<polyline points="9 18 15 12 9 6"/>} />,
+            Camera: (p) => <Icon {...p} path={<><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></>} />,
             Sword: (p) => <Icon {...p} path={<><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></>} />,
             Plus: (p) => <Icon {...p} strokeWidth="3" path={<><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>} />,
             Zap: (p) => <Icon {...p} fill="currentColor" path={<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>} />,
@@ -91,8 +96,8 @@
         const PRIMARY_ROLES = ['DPS', 'Suporte'];
 
         // Versão exibida ao lado do título. Atualize estas duas linhas a cada publicação.
-        const APP_VERSION = 'v0.5';
-        const APP_UPDATED = '2026-11-16';
+        const APP_VERSION = 'v0.7';
+        const APP_UPDATED = '2026-12-20';
 
         // --- SINERGIAS AUTOMÁTICAS (definidas pela classe) ---
         // Porcentagem de cada sinergia de DPS. Sinergias do mesmo tipo não acumulam entre si.
@@ -263,7 +268,7 @@
                 mode4Tip: `Modo 4 jogadores (Abyssal): cada grupo é uma PT independente`, mode8Tip: `Modo 8 jogadores (Legion): os grupos formam lobbies de 8`,
                 addGroup: `Grupo Extra`, addGroupTip: `Adicionar um grupo extra`, deleteRaidTip: `Excluir esta aba de raid`, deleteRaidAria: `Excluir raid`,
                 panelToggle: `👥 Personagens disponíveis`, searchPh: `🔍 Buscar roster ou classe...`,
-                roleAll: `Função`, roleFilterTip: `Filtrar por função`, classAll: `Classe`, classFilterTip: `Filtrar por classe`, updatedOn: `Atualizado em`, clearFilters: `✕ Limpar filtros`,
+                roleAll: `Função`, roleFilterTip: `Filtrar por função`, classAll: `Classe`, classFilterTip: `Filtrar por classe`, updatedOn: `Atualizado em`, moveBefore: `Mover para antes`, moveAfter: `Mover para depois`, moveLobbyBefore: `Mover lobby para antes`, moveLobbyAfter: `Mover lobby para depois`, shotTip: `Salvar imagem das PTs`, shotAria: `Salvar imagem das PTs`, shotFail: `Não foi possível gerar a imagem. Verifique sua conexão e tente de novo.`, shotEmpty: `Não há PTs para capturar.`, clearPtsTip: `Desfazer todas as PTs`, clearPtsConfirm: `Desfazer todas as PTs? {n} personagem(ns) voltam para a lista de disponíveis. Dá para recuperar com Desfazer (Ctrl+Z).`, clearPtsEmpty: `Não há personagens nas PTs.`, clearFilters: `✕ Limpar filtros`,
                 availableTitle: `Personagens Disponíveis`, availableCount: `{n} Disponíveis`,
                 createChar: `Criar Personagem`, createCharTip: `Criar Novo Personagem`,
                 filtering: `Filtrando: iLvl`, upTo: `até {n}`,
@@ -317,7 +322,7 @@
                 mode4Tip: `4-player mode (Abyssal): each group is an independent party`, mode8Tip: `8-player mode (Legion): groups are paired into 8-player lobbies`,
                 addGroup: `Extra Group`, addGroupTip: `Add an extra group`, deleteRaidTip: `Delete this raid tab`, deleteRaidAria: `Delete raid`,
                 panelToggle: `👥 Available characters`, searchPh: `🔍 Search roster or class...`,
-                roleAll: `Role`, roleFilterTip: `Filter by role`, classAll: `Class`, classFilterTip: `Filter by class`, updatedOn: `Updated`, clearFilters: `✕ Clear filters`,
+                roleAll: `Role`, roleFilterTip: `Filter by role`, classAll: `Class`, classFilterTip: `Filter by class`, updatedOn: `Updated`, moveBefore: `Move earlier`, moveAfter: `Move later`, moveLobbyBefore: `Move lobby earlier`, moveLobbyAfter: `Move lobby later`, shotTip: `Save image of the parties`, shotAria: `Save image of the parties`, shotFail: `Could not generate the image. Check your connection and try again.`, shotEmpty: `There are no parties to capture.`, clearPtsTip: `Disband all parties`, clearPtsConfirm: `Disband all parties? {n} character(s) go back to the available list. You can recover them with Undo (Ctrl+Z).`, clearPtsEmpty: `There are no characters in the parties.`, clearFilters: `✕ Clear filters`,
                 availableTitle: `Available Characters`, availableCount: `{n} Available`,
                 createChar: `Create Character`, createCharTip: `Create New Character`,
                 filtering: `Filtering: iLvl`, upTo: `up to {n}`,
@@ -371,7 +376,7 @@
                 mode4Tip: `Modo de 4 jugadores (Abisal): cada grupo es independiente`, mode8Tip: `Modo de 8 jugadores (Legión): los grupos forman lobbies de 8`,
                 addGroup: `Grupo extra`, addGroupTip: `Añadir un grupo extra`, deleteRaidTip: `Eliminar esta pestaña de raid`, deleteRaidAria: `Eliminar raid`,
                 panelToggle: `👥 Personajes disponibles`, searchPh: `🔍 Buscar roster o clase...`,
-                roleAll: `Rol`, roleFilterTip: `Filtrar por rol`, classAll: `Clase`, classFilterTip: `Filtrar por clase`, updatedOn: `Actualizado`, clearFilters: `✕ Quitar filtros`,
+                roleAll: `Rol`, roleFilterTip: `Filtrar por rol`, classAll: `Clase`, classFilterTip: `Filtrar por clase`, updatedOn: `Actualizado`, moveBefore: `Mover antes`, moveAfter: `Mover después`, moveLobbyBefore: `Mover lobby antes`, moveLobbyAfter: `Mover lobby después`, shotTip: `Guardar imagen de los grupos`, shotAria: `Guardar imagen de los grupos`, shotFail: `No se pudo generar la imagen. Revisa tu conexión e inténtalo de nuevo.`, shotEmpty: `No hay grupos para capturar.`, clearPtsTip: `Deshacer todos los grupos`, clearPtsConfirm: `¿Deshacer todos los grupos? {n} personaje(s) vuelven a la lista de disponibles. Puedes recuperarlos con Deshacer (Ctrl+Z).`, clearPtsEmpty: `No hay personajes en los grupos.`, clearFilters: `✕ Quitar filtros`,
                 availableTitle: `Personajes Disponibles`, availableCount: `{n} Disponibles`,
                 createChar: `Crear Personaje`, createCharTip: `Crear Nuevo Personaje`,
                 filtering: `Filtrando: iLvl`, upTo: `hasta {n}`,
@@ -722,6 +727,15 @@
                 });
             };
 
+            // Desfaz todas as PTs de uma vez: todos os personagens voltam para os disponíveis
+            const clearAllGroups = () => {
+                const n = characters.filter(c => { const loc = activeRaid.assignments[c.id]; return loc && loc !== 'garage'; }).length;
+                if (n === 0) return showAlert(t('clearPtsEmpty'));
+                showConfirm(t('clearPtsConfirm', { n }), () => {
+                    updateActiveRaid(raid => ({ ...raid, assignments: {}, groups: raid.groups.map(g => ({ ...g, completed: false })) }));
+                });
+            };
+
             // --- RESET SEMANAL ---
             const resetAllWeekly = () => {
                 showConfirm(t('resetConfirm'), applyWeeklyReset);
@@ -834,6 +848,70 @@
                     ...raid,
                     groups: [...raid.groups, { id: `party${Date.now()}`, title: t('groupN', { n: raid.groups.length + 1 }), completed: false }]
                 }));
+            };
+
+            // Troca de posição um bloco de grupos (1 grupo, ou 2 = lobby de 8) com o bloco vizinho
+            const moveGroupBlock = (startIdx, count, dir) => {
+                updateActiveRaid(raid => {
+                    const groups = [...raid.groups];
+                    const a = startIdx, b = startIdx + count;
+                    if (dir < 0) {
+                        if (a <= 0) return raid;
+                        const from = Math.max(0, a - count);
+                        const block = groups.splice(a, count);
+                        groups.splice(from, 0, ...block);
+                    } else {
+                        if (b >= groups.length) return raid;
+                        const block = groups.splice(a, count);
+                        groups.splice(Math.min(a + count, groups.length), 0, ...block);
+                    }
+                    return { ...raid, groups };
+                });
+            };
+
+            // --- PRINT DAS PTs (só o tabuleiro de grupos) ---
+            const boardRef = useRef(null);
+            const [shotBusy, setShotBusy] = useState(false);
+            const captureBoard = async () => {
+                const el = boardRef.current;
+                if (!el || !el.children.length) { alert(t('shotEmpty')); return; }
+                if (!window.htmlToImage || typeof window.htmlToImage.toCanvas !== 'function') { alert(t('shotFail')); return; }
+                setShotBusy(true);
+                try {
+                    const SCALE = 2, PAD = 24;
+                    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+                    // Foca fora de qualquer campo para o cursor não aparecer na imagem
+                    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+                    const full = await window.htmlToImage.toCanvas(el, { pixelRatio: SCALE, backgroundColor: '#0f172a', skipFonts: false, filter: (node) => !(node.dataset && node.dataset.noShot) });
+                    // Recorta ao conteúdo real (sem espaço vazio dos lados) e adiciona margem
+                    const base = el.getBoundingClientRect();
+                    let x1 = Infinity, y1 = Infinity, x2 = 0, y2 = 0;
+                    [...el.children].forEach(ch => { const r = ch.getBoundingClientRect(); x1 = Math.min(x1, r.left - base.left); y1 = Math.min(y1, r.top - base.top); x2 = Math.max(x2, r.right - base.left); y2 = Math.max(y2, r.bottom - base.top); });
+                    const sw = Math.max(1, Math.round((x2 - x1) * SCALE)), sh = Math.max(1, Math.round((y2 - y1) * SCALE));
+                    const out = document.createElement('canvas');
+                    out.width = sw + PAD * 2 * SCALE; out.height = sh + PAD * 2 * SCALE;
+                    const ctx = out.getContext('2d');
+                    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, out.width, out.height);
+                    ctx.drawImage(full, Math.round(x1 * SCALE), Math.round(y1 * SCALE), sw, sh, PAD * SCALE, PAD * SCALE, sw, sh);
+                    const blob = await new Promise(res => out.toBlob(res, 'image/png'));
+                    if (!blob) throw new Error('blob');
+                    const safe = String(activeRaid.title || 'raid').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'raid';
+                    const fileName = `lost-organizer-${safe}.png`;
+                    const file = new File([blob], fileName, { type: 'image/png' });
+                    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+                    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+                        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+                    }
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                } catch (err) {
+                    console.error(err);
+                    alert(t('shotFail'));
+                } finally {
+                    setShotBusy(false);
+                }
             };
 
             const renameGroup = (groupId, newTitle) => {
@@ -1030,6 +1108,7 @@
                 let charsInZone = characters.filter(c => getCharLocation(c.id) === locationId);
                 const groupObj = isParty ? activeRaid.groups.find(g => g.id === locationId) : null;
                 const isCompleted = groupObj?.completed;
+                const groupIdx = isParty ? activeRaid.groups.findIndex(g => g.id === locationId) : -1;
                 
                 // Aplica o filtro de iLvl apenas na Garagem
                 if (!isParty) {
@@ -1064,8 +1143,8 @@
                          onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, locationId)}>
                         
                         <div className={`flex ${sidebar ? 'flex-col gap-3' : 'justify-between items-start'} mb-4 border-b pb-2 ${isCompleted ? 'border-green-900/40' : 'border-slate-700/60'}`}>
-                            <div className="flex flex-col">
-                                <h2 className={`text-sm font-extrabold flex flex-wrap items-center gap-2 ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-200'}`}>
+                            <div className={`flex flex-col ${isParty ? 'min-w-0 flex-1' : ''}`}>
+                                <h2 className={`text-sm font-extrabold flex ${isParty ? 'flex-nowrap' : 'flex-wrap'} items-center gap-2 ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-200'}`}>
                                     {isParty ? (
                                         <Icons.Users size={16} className={isCompleted ? "text-slate-500" : "text-indigo-400"}/>
                                     ) : (
@@ -1080,7 +1159,7 @@
                                             title={t('renameTip')}
                                             onBlur={(e) => { if (e.target.value !== title) renameGroup(locationId, e.target.value); }}
                                             onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
-                                            className={`bg-transparent min-w-0 w-36 font-extrabold text-sm border-b border-dashed border-slate-600/60 hover:border-slate-400 focus:border-indigo-400 focus:outline-none transition-colors ${isCompleted ? 'line-through' : ''}`}
+                                            className={`bg-transparent min-w-0 w-full flex-1 font-extrabold text-sm border-b border-dashed border-slate-600/60 hover:border-slate-400 focus:border-indigo-400 focus:outline-none transition-colors ${isCompleted ? 'line-through' : ''}`}
                                         />
                                     ) : title}
                                     {!isParty && (
@@ -1105,6 +1184,10 @@
                             <div className={`flex items-center gap-1.5 ${sidebar ? 'w-full' : ''}`}>
                                 {isParty ? (
                                     <>
+                                        <div data-no-shot="true" className="flex items-center">
+                                            <button onClick={() => moveGroupBlock(groupIdx, 1, -1)} disabled={groupIdx <= 0} className="text-slate-500 hover:text-indigo-300 disabled:opacity-25 disabled:hover:text-slate-500 disabled:cursor-default p-0.5" title={t('moveBefore')} aria-label={t('moveBefore')}><Icons.ChevronLeft size={14} /></button>
+                                            <button onClick={() => moveGroupBlock(groupIdx, 1, 1)} disabled={groupIdx >= activeRaid.groups.length - 1} className="text-slate-500 hover:text-indigo-300 disabled:opacity-25 disabled:hover:text-slate-500 disabled:cursor-default p-0.5" title={t('moveAfter')} aria-label={t('moveAfter')}><Icons.ChevronRight size={14} /></button>
+                                        </div>
                                         <button 
                                             onClick={() => toggleGroupCompletion(locationId)} 
                                             className={`p-1 rounded transition-all ${isCompleted ? 'bg-green-900 text-green-300 hover:bg-green-800' : 'bg-slate-700 text-slate-400 hover:text-green-400'}`}
@@ -1113,7 +1196,7 @@
                                             <Icons.CheckCircle size={14} />
                                         </button>
                                         <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${charsInZone.length === 4 ? 'bg-indigo-900/50 text-indigo-300' : 'bg-slate-700 text-slate-300'}`}>{charsInZone.length}/4</span>
-                                        <button onClick={() => removeGroup(locationId)} className="text-slate-500 hover:text-red-400" title={t('removeGroupTip')}><Icons.X size={14} /></button>
+                                        <button data-no-shot="true" onClick={() => removeGroup(locationId)} className="text-slate-500 hover:text-red-400" title={t('removeGroupTip')}><Icons.X size={14} /></button>
                                     </>
                                 ) : onAddClick ? (
                                     <button 
@@ -1143,7 +1226,7 @@
                                 <div className={`flex items-center justify-center text-slate-500 border-2 border-dashed border-slate-700/60 rounded-lg p-6 text-center text-xs ${isParty ? 'flex-1 min-h-[120px]' : 'col-span-full py-12 bg-slate-900/10'}`}>
                                     {(!isParty && (activeRaid.minIlevel || activeRaid.maxIlevel || hasGarageFilter)) ? t('emptyFiltered') : t('emptyGarage')}
                                 </div>
-                            ) : charsInZone.map(char => <CharacterCard key={char.id} char={char} isDisabled={isCompleted} compact={compact || sidebar} />)}
+                            ) : charsInZone.map(char => <React.Fragment key={char.id}>{CharacterCard({ char, isDisabled: isCompleted, compact: compact || sidebar })}</React.Fragment>)}
                         </div>
                     </div>
                 );
@@ -1220,6 +1303,10 @@
                                     </div>
                                     
                                     <div className="flex items-center gap-2 flex-wrap">
+                                        <div data-no-shot="true" className="flex items-center bg-slate-900/60 rounded border border-slate-700">
+                                            <button onClick={() => moveGroupBlock(index * 2, 2, -1)} disabled={index === 0} className="text-slate-400 hover:text-indigo-300 disabled:opacity-25 disabled:hover:text-slate-400 disabled:cursor-default px-1 py-0.5" title={t('moveLobbyBefore')} aria-label={t('moveLobbyBefore')}><Icons.ChevronLeft size={14} /></button>
+                                            <button onClick={() => moveGroupBlock(index * 2, 2, 1)} disabled={(index + 1) * 2 >= activeRaid.groups.length} className="text-slate-400 hover:text-indigo-300 disabled:opacity-25 disabled:hover:text-slate-400 disabled:cursor-default px-1 py-0.5" title={t('moveLobbyAfter')} aria-label={t('moveLobbyAfter')}><Icons.ChevronRight size={14} /></button>
+                                        </div>
                                         {avgIlvl && (
                                             <span className="bg-slate-900/60 text-indigo-200 text-xs font-bold px-2 py-0.5 rounded border border-slate-700">
                                                 {t('avgIlvl')}: {avgIlvl}
@@ -1238,8 +1325,8 @@
                                 
                                 {/* Sub-PTs em Duas Colunas Compactas */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <DropZone locationId={g1.id} title={g1.title} isParty={true} compact={true} />
-                                    <DropZone locationId={g2.id} title={g2.title} isParty={true} compact={true} />
+                                    {DropZone({ locationId: g1.id, title: g1.title, isParty: true, compact: true })}
+                                    {DropZone({ locationId: g2.id, title: g2.title, isParty: true, compact: true })}
                                 </div>
 
                                 {/* Painel de Sinergias Combinadas */}
@@ -1277,7 +1364,7 @@
                                     <span className="text-[10px] font-black tracking-widest uppercase text-indigo-300">{t('ptFrame', { n: index + 1 })}</span>
                                     {ptAvg && <span className="bg-slate-900/60 text-indigo-200 text-[10px] font-bold px-2 py-0.5 rounded border border-slate-700">{t('avgIlvl')}: {ptAvg}</span>}
                                 </div>
-                                <DropZone locationId={g1.id} title={g1.title} isParty={true} compact={true} />
+                                {DropZone({ locationId: g1.id, title: g1.title, isParty: true, compact: true })}
                                 <div className="bg-slate-900/45 p-2.5 rounded-xl border border-slate-700/50 text-xs text-slate-400 flex flex-wrap gap-1.5 items-center">
                                     <span className="font-extrabold text-indigo-400 uppercase tracking-wider text-[10px] mr-1">{t('synergiesShort')}</span>
                                     {ptSynergies.map(syn => (
@@ -1387,6 +1474,10 @@
 
                         <button onClick={addGroup} className="h-10 px-3.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-lg flex items-center gap-1.5 shadow transition-all" title={t('addGroupTip')}><Icons.Plus size={16} /> {t('addGroup')}</button>
 
+                        <button onClick={captureBoard} disabled={shotBusy} className="h-10 w-10 bg-slate-900/60 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all flex items-center justify-center border border-slate-700/60 disabled:opacity-50" title={t('shotTip')} aria-label={t('shotAria')}><Icons.Camera size={16} className={shotBusy ? 'animate-pulse' : ''} /></button>
+
+                        <button onClick={clearAllGroups} className="h-10 w-10 bg-slate-900/60 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all flex items-center justify-center border border-slate-700/60" title={t('clearPtsTip')} aria-label={t('clearPtsTip')}><Icons.Reset size={16} /></button>
+
                         <button onClick={deleteCurrentRaid} className="h-10 w-10 bg-red-900/30 text-red-400 hover:bg-red-900/60 hover:text-red-300 rounded-lg transition-all flex items-center justify-center border border-red-800/40" title={t('deleteRaidTip')} aria-label={t('deleteRaidAria')}><Icons.Trash2 size={16} /></button>
                     </div>
 
@@ -1415,7 +1506,7 @@
                                         <button onClick={() => { setSearch(''); setRoleFilter('Todos'); setClassFilter('Todas'); }} className="w-full px-3 py-2 rounded-lg text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700 transition-all whitespace-nowrap">{t('clearFilters')}</button>
                                     )}
                                 </div>
-                                <DropZone locationId="garage" title={t('availableTitle')} isParty={false} sidebar={true} onAddClick={() => openEditModal()} />
+                                {DropZone({ locationId: 'garage', title: t('availableTitle'), isParty: false, sidebar: true, onAddClick: () => openEditModal() })}
                             </div>
                         </aside>
 
@@ -1437,7 +1528,7 @@
                         </div>
                         
                         {/* Tabuleiro Principal de Raids (Grid Flexível para as PTs e Lobbies de 8) */}
-                        <div className={activeRaid.mode === 4 ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[1760px]:grid-cols-4 gap-6 justify-items-center w-full" : "grid grid-cols-1 min-[1760px]:grid-cols-2 gap-6 justify-items-center min-[1760px]:justify-items-start w-full"}>
+                        <div ref={boardRef} className={activeRaid.mode === 4 ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[1760px]:grid-cols-4 gap-6 justify-items-center w-full" : "grid grid-cols-1 min-[1760px]:grid-cols-2 gap-6 justify-items-center min-[1760px]:justify-items-start w-full"}>
                             {renderRaidLayout()}
                         </div>
                         </div>
