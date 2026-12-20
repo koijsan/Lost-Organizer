@@ -43,6 +43,42 @@
         ::-webkit-scrollbar-thumb:hover {
             background: rgba(99, 102, 241, 0.6);
         }
+
+        /* --- Polimento visual (v0.8) --- */
+        body.bg-slate-900 {
+            background:
+                radial-gradient(1100px 520px at 50% -140px, rgba(99,102,241,.22), transparent 70%),
+                radial-gradient(800px 480px at 100% 30%, rgba(168,85,247,.09), transparent 70%),
+                radial-gradient(700px 420px at 0% 60%, rgba(56,189,248,.07), transparent 70%),
+                #0b1120;
+            background-attachment: fixed;
+        }
+        .lo-title { text-shadow: 0 0 30px rgba(129,140,248,.38), 0 0 2px rgba(255,255,255,.35); }
+        .lo-bar {
+            background: linear-gradient(180deg, #1e293b, #18233a) !important;
+            box-shadow: 0 10px 30px -14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.05);
+        }
+        .lo-panel {
+            background: linear-gradient(180deg, rgba(30,41,59,.88), rgba(17,24,39,.92)) !important;
+            border-color: rgba(148,163,184,.16) !important;
+            box-shadow: 0 18px 50px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06);
+            backdrop-filter: blur(6px);
+            border-radius: 1.25rem;
+        }
+        .lo-panel:hover { border-color: rgba(129,140,248,.4) !important; }
+        .lo-zone {
+            background: rgba(2,6,23,.38) !important;
+            border-color: rgba(148,163,184,.12) !important;
+            border-radius: 1rem;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+        }
+        .lo-card {
+            background-image: linear-gradient(135deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,.22) 100%);
+            box-shadow: 0 2px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12) !important;
+            transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+        }
+        .lo-card:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18) !important; }
+        button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid rgba(129,140,248,.7); outline-offset: 2px; }
     </style>
 </head>
 <body class="bg-slate-900 text-slate-200 font-sans selection:bg-indigo-500/30">
@@ -60,6 +96,7 @@
         );
 
         const Icons = {
+            Wand: (p) => <Icon {...p} path={<><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8L19 13"/><path d="M15 9h0"/><path d="M17.8 6.2L19 5"/><path d="M3 21l9-9"/><path d="M12.2 6.2L11 5"/></>} />,
             Reset: (p) => <Icon {...p} path={<><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></>} />,
             ChevronLeft: (p) => <Icon {...p} strokeWidth="2.5" path={<polyline points="15 18 9 12 15 6"/>} />,
             ChevronRight: (p) => <Icon {...p} strokeWidth="2.5" path={<polyline points="9 18 15 12 9 6"/>} />,
@@ -96,8 +133,95 @@
         const PRIMARY_ROLES = ['DPS', 'Suporte'];
 
         // Versão exibida ao lado do título. Atualize estas duas linhas a cada publicação.
-        const APP_VERSION = 'v0.7';
+        const APP_VERSION = 'v0.8';
         const APP_UPDATED = '2026-12-20';
+
+
+        // --- MONTADOR AUTOMÁTICO DE PTs ---
+        // Otimização local (hill climbing + recozimento) rodando no próprio navegador, sem internet.
+        // Prioridades: 1) nunca repetir roster na mesma PT, 2) um suporte por PT, 3) melhores sinergias,
+        // 4) evitar roster repetido no mesmo lobby de 8, 5) equilibrar o iLvl entre as PTs.
+        // chars: [{ roster, ilvl, support, syn: [...] }]  ·  groupsPerLobby: 1 (modo 4) ou 2 (modo 8)
+        const planParties = (chars, groupCount, groupsPerLobby) => {
+            const n = chars.length, CAP = 4;
+            const sizes = Array.from({ length: groupCount }, (_, g) => Math.max(0, Math.min(CAP, n - g * CAP)));
+            const avgAll = n ? chars.reduce((a, c) => a + c.ilvl, 0) / n : 0;
+            const W = { dupPT: 1000, noSup: 400, extraSup: 150, dupLobby: 200, syn: 10, ilvl: 0.05 };
+
+            const groupScore = (members) => {
+                if (!members.length) return 0;
+                const syn = new Set(); const seen = {}; let sup = 0, dup = 0, il = 0;
+                for (const i of members) {
+                    const c = chars[i];
+                    c.syn.forEach(x => syn.add(x));
+                    if (c.support) sup++;
+                    if (seen[c.roster]) dup++; seen[c.roster] = 1;
+                    il += c.ilvl;
+                }
+                let sc = 0;
+                syn.forEach(x => { sc += SYNERGY_PCT[x] * W.syn; });
+                sc -= dup * W.dupPT;
+                if (sup === 0) sc -= W.noSup; else sc -= (sup - 1) * W.extraSup;
+                sc -= Math.abs(il / members.length - avgAll) * W.ilvl;
+                return sc;
+            };
+            const lobbyScore = (a, lo) => {
+                if (groupsPerLobby < 2) return 0;
+                const seen = {}; let dup = 0;
+                for (let g = lo * 2; g < lo * 2 + 2 && g < groupCount; g++) for (const i of a[g]) { const r = chars[i].roster; if (seen[r]) dup++; seen[r] = 1; }
+                return -dup * W.dupLobby;
+            };
+            // Sorteio inicial: suportes espalhados entre as PTs, depois os DPS
+            const initial = () => {
+                const sups = [], dps = [];
+                chars.forEach((c, i) => (c.support ? sups : dps).push(i));
+                const shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+                shuffle(sups); shuffle(dps);
+                const a = Array.from({ length: groupCount }, () => []);
+                const used = sizes.filter(z => z > 0).length;
+                let g = 0;
+                sups.forEach(i => { let tries = 0; while (a[g % used].length >= sizes[g % used] && tries++ < used) g++; a[g % used].push(i); g++; });
+                const order = [...dps];
+                for (let gi = 0; gi < groupCount; gi++) while (a[gi].length < sizes[gi] && order.length) a[gi].push(order.pop());
+                // sobras (mais suportes do que vagas livres nas primeiras PTs)
+                const rest = [...order];
+                for (let gi = 0; gi < groupCount && rest.length; gi++) while (a[gi].length < sizes[gi] && rest.length) a[gi].push(rest.pop());
+                return a;
+            };
+
+            let best = null, bestScore = -Infinity;
+            const RESTARTS = 8, ITERS = Math.min(20000, 1500 + n * 500);
+            const lobbies = groupsPerLobby > 1 ? Math.ceil(groupCount / 2) : 0;
+            for (let r = 0; r < RESTARTS; r++) {
+                const a = initial();
+                // Pontuações em cache: só os 2 grupos (e lobbies) afetados por uma troca são recalculados
+                const gs = a.map(m => groupScore(m));
+                const ls = Array.from({ length: lobbies }, (_, lo) => lobbyScore(a, lo));
+                let cur = gs.reduce((x, y) => x + y, 0) + ls.reduce((x, y) => x + y, 0);
+                for (let it = 0; it < ITERS; it++) {
+                    const g1 = Math.floor(Math.random() * groupCount), g2 = Math.floor(Math.random() * groupCount);
+                    if (g1 === g2 || !a[g1].length || !a[g2].length) continue;
+                    const p1 = Math.floor(Math.random() * a[g1].length), p2 = Math.floor(Math.random() * a[g2].length);
+                    const x = a[g1][p1], y = a[g2][p2];
+                    a[g1][p1] = y; a[g2][p2] = x;
+                    const n1 = groupScore(a[g1]), n2 = groupScore(a[g2]);
+                    let delta = n1 + n2 - gs[g1] - gs[g2];
+                    let l1 = -1, l2 = -1, nl1 = 0, nl2 = 0;
+                    if (lobbies) {
+                        l1 = Math.floor(g1 / 2); l2 = Math.floor(g2 / 2);
+                        nl1 = lobbyScore(a, l1); delta += nl1 - ls[l1];
+                        if (l2 !== l1) { nl2 = lobbyScore(a, l2); delta += nl2 - ls[l2]; }
+                    }
+                    const T = 40 * (1 - it / ITERS);
+                    if (delta >= 0 || Math.random() < Math.exp(delta / Math.max(T, 0.001))) {
+                        gs[g1] = n1; gs[g2] = n2; cur += delta;
+                        if (lobbies) { ls[l1] = nl1; if (l2 !== l1) ls[l2] = nl2; }
+                    } else { a[g1][p1] = x; a[g2][p2] = y; }
+                }
+                if (cur > bestScore) { bestScore = cur; best = a.map(g => [...g]); }
+            }
+            return best;
+        };
 
         // --- SINERGIAS AUTOMÁTICAS (definidas pela classe) ---
         // Porcentagem de cada sinergia de DPS. Sinergias do mesmo tipo não acumulam entre si.
@@ -268,7 +392,7 @@
                 mode4Tip: `Modo 4 jogadores (Abyssal): cada grupo é uma PT independente`, mode8Tip: `Modo 8 jogadores (Legion): os grupos formam lobbies de 8`,
                 addGroup: `Grupo Extra`, addGroupTip: `Adicionar um grupo extra`, deleteRaidTip: `Excluir esta aba de raid`, deleteRaidAria: `Excluir raid`,
                 panelToggle: `👥 Personagens disponíveis`, searchPh: `🔍 Buscar roster ou classe...`,
-                roleAll: `Função`, roleFilterTip: `Filtrar por função`, classAll: `Classe`, classFilterTip: `Filtrar por classe`, updatedOn: `Atualizado em`, moveBefore: `Mover para antes`, moveAfter: `Mover para depois`, moveLobbyBefore: `Mover lobby para antes`, moveLobbyAfter: `Mover lobby para depois`, shotTip: `Salvar imagem das PTs`, shotAria: `Salvar imagem das PTs`, shotFail: `Não foi possível gerar a imagem. Verifique sua conexão e tente de novo.`, shotEmpty: `Não há PTs para capturar.`, clearPtsTip: `Desfazer todas as PTs`, clearPtsConfirm: `Desfazer todas as PTs? {n} personagem(ns) voltam para a lista de disponíveis. Dá para recuperar com Desfazer (Ctrl+Z).`, clearPtsEmpty: `Não há personagens nas PTs.`, clearFilters: `✕ Limpar filtros`,
+                roleAll: `Função`, roleFilterTip: `Filtrar por função`, classAll: `Classe`, classFilterTip: `Filtrar por classe`, updatedOn: `Atualizado em`, moveBefore: `Mover para antes`, moveAfter: `Mover para depois`, moveLobbyBefore: `Mover lobby para antes`, moveLobbyAfter: `Mover lobby para depois`, shotTip: `Salvar imagem das PTs`, shotAria: `Salvar imagem das PTs`, shotFail: `Não foi possível gerar a imagem. Verifique sua conexão e tente de novo.`, shotEmpty: `Não há PTs para capturar.`, clearPtsTip: `Desfazer todas as PTs`, clearPtsConfirm: `Desfazer todas as PTs? {n} personagem(ns) voltam para a lista de disponíveis. Dá para recuperar com Desfazer (Ctrl+Z).`, clearPtsEmpty: `Não há personagens nas PTs.`, autoBtn: `Montar PTs`, autoTip: `Montar as PTs automaticamente`, autoEmpty: `Não há personagens disponíveis para montar PTs.`, autoConfirm: `Montar as PTs automaticamente? Os personagens de grupos não concluídos serão reorganizados: um suporte por PT, sem repetir roster e com as melhores sinergias. Dá para voltar com Desfazer (Ctrl+Z).`, autoDone: `PTs montadas! {n} personagens em {g} grupos.`, autoWarnNoSup: `• {n} PT(s) ficaram sem suporte.`, autoWarnDup: `• {n} PT(s) têm roster repetido (não havia rosters suficientes).`, autoWarnPartial: `• A última PT ficou incompleta ({n}/4).`, autoWarnLeft: `• {n} personagem(ns) ficaram de fora por causa do iLvl da raid.`, clearFilters: `✕ Limpar filtros`,
                 availableTitle: `Personagens Disponíveis`, availableCount: `{n} Disponíveis`,
                 createChar: `Criar Personagem`, createCharTip: `Criar Novo Personagem`,
                 filtering: `Filtrando: iLvl`, upTo: `até {n}`,
@@ -322,7 +446,7 @@
                 mode4Tip: `4-player mode (Abyssal): each group is an independent party`, mode8Tip: `8-player mode (Legion): groups are paired into 8-player lobbies`,
                 addGroup: `Extra Group`, addGroupTip: `Add an extra group`, deleteRaidTip: `Delete this raid tab`, deleteRaidAria: `Delete raid`,
                 panelToggle: `👥 Available characters`, searchPh: `🔍 Search roster or class...`,
-                roleAll: `Role`, roleFilterTip: `Filter by role`, classAll: `Class`, classFilterTip: `Filter by class`, updatedOn: `Updated`, moveBefore: `Move earlier`, moveAfter: `Move later`, moveLobbyBefore: `Move lobby earlier`, moveLobbyAfter: `Move lobby later`, shotTip: `Save image of the parties`, shotAria: `Save image of the parties`, shotFail: `Could not generate the image. Check your connection and try again.`, shotEmpty: `There are no parties to capture.`, clearPtsTip: `Disband all parties`, clearPtsConfirm: `Disband all parties? {n} character(s) go back to the available list. You can recover them with Undo (Ctrl+Z).`, clearPtsEmpty: `There are no characters in the parties.`, clearFilters: `✕ Clear filters`,
+                roleAll: `Role`, roleFilterTip: `Filter by role`, classAll: `Class`, classFilterTip: `Filter by class`, updatedOn: `Updated`, moveBefore: `Move earlier`, moveAfter: `Move later`, moveLobbyBefore: `Move lobby earlier`, moveLobbyAfter: `Move lobby later`, shotTip: `Save image of the parties`, shotAria: `Save image of the parties`, shotFail: `Could not generate the image. Check your connection and try again.`, shotEmpty: `There are no parties to capture.`, clearPtsTip: `Disband all parties`, clearPtsConfirm: `Disband all parties? {n} character(s) go back to the available list. You can recover them with Undo (Ctrl+Z).`, clearPtsEmpty: `There are no characters in the parties.`, autoBtn: `Auto-build`, autoTip: `Build the parties automatically`, autoEmpty: `There are no available characters to build parties.`, autoConfirm: `Build the parties automatically? Characters in non-completed groups will be rearranged: one support per party, no repeated rosters and the best synergies. You can go back with Undo (Ctrl+Z).`, autoDone: `Parties built! {n} characters in {g} groups.`, autoWarnNoSup: `• {n} part(y/ies) ended up without a support.`, autoWarnDup: `• {n} part(y/ies) have a repeated roster (not enough rosters).`, autoWarnPartial: `• The last party is incomplete ({n}/4).`, autoWarnLeft: `• {n} character(s) were left out because of the raid iLvl.`, clearFilters: `✕ Clear filters`,
                 availableTitle: `Available Characters`, availableCount: `{n} Available`,
                 createChar: `Create Character`, createCharTip: `Create New Character`,
                 filtering: `Filtering: iLvl`, upTo: `up to {n}`,
@@ -376,7 +500,7 @@
                 mode4Tip: `Modo de 4 jugadores (Abisal): cada grupo es independiente`, mode8Tip: `Modo de 8 jugadores (Legión): los grupos forman lobbies de 8`,
                 addGroup: `Grupo extra`, addGroupTip: `Añadir un grupo extra`, deleteRaidTip: `Eliminar esta pestaña de raid`, deleteRaidAria: `Eliminar raid`,
                 panelToggle: `👥 Personajes disponibles`, searchPh: `🔍 Buscar roster o clase...`,
-                roleAll: `Rol`, roleFilterTip: `Filtrar por rol`, classAll: `Clase`, classFilterTip: `Filtrar por clase`, updatedOn: `Actualizado`, moveBefore: `Mover antes`, moveAfter: `Mover después`, moveLobbyBefore: `Mover lobby antes`, moveLobbyAfter: `Mover lobby después`, shotTip: `Guardar imagen de los grupos`, shotAria: `Guardar imagen de los grupos`, shotFail: `No se pudo generar la imagen. Revisa tu conexión e inténtalo de nuevo.`, shotEmpty: `No hay grupos para capturar.`, clearPtsTip: `Deshacer todos los grupos`, clearPtsConfirm: `¿Deshacer todos los grupos? {n} personaje(s) vuelven a la lista de disponibles. Puedes recuperarlos con Deshacer (Ctrl+Z).`, clearPtsEmpty: `No hay personajes en los grupos.`, clearFilters: `✕ Quitar filtros`,
+                roleAll: `Rol`, roleFilterTip: `Filtrar por rol`, classAll: `Clase`, classFilterTip: `Filtrar por clase`, updatedOn: `Actualizado`, moveBefore: `Mover antes`, moveAfter: `Mover después`, moveLobbyBefore: `Mover lobby antes`, moveLobbyAfter: `Mover lobby después`, shotTip: `Guardar imagen de los grupos`, shotAria: `Guardar imagen de los grupos`, shotFail: `No se pudo generar la imagen. Revisa tu conexión e inténtalo de nuevo.`, shotEmpty: `No hay grupos para capturar.`, clearPtsTip: `Deshacer todos los grupos`, clearPtsConfirm: `¿Deshacer todos los grupos? {n} personaje(s) vuelven a la lista de disponibles. Puedes recuperarlos con Deshacer (Ctrl+Z).`, clearPtsEmpty: `No hay personajes en los grupos.`, autoBtn: `Armar grupos`, autoTip: `Armar los grupos automáticamente`, autoEmpty: `No hay personajes disponibles para armar grupos.`, autoConfirm: `¿Armar los grupos automáticamente? Los personajes de grupos no completados se reorganizarán: un soporte por grupo, sin repetir roster y con las mejores sinergias. Puedes volver con Deshacer (Ctrl+Z).`, autoDone: `¡Grupos armados! {n} personajes en {g} grupos.`, autoWarnNoSup: `• {n} grupo(s) quedaron sin soporte.`, autoWarnDup: `• {n} grupo(s) tienen roster repetido (no había suficientes rosters).`, autoWarnPartial: `• El último grupo quedó incompleto ({n}/4).`, autoWarnLeft: `• {n} personaje(s) quedaron fuera por el iLvl de la raid.`, clearFilters: `✕ Quitar filtros`,
                 availableTitle: `Personajes Disponibles`, availableCount: `{n} Disponibles`,
                 createChar: `Crear Personaje`, createCharTip: `Crear Nuevo Personaje`,
                 filtering: `Filtrando: iLvl`, upTo: `hasta {n}`,
@@ -727,6 +851,49 @@
                 });
             };
 
+            // Monta as PTs automaticamente (ver planParties)
+            const autoBuild = () => {
+                const raid = activeRaid;
+                const locked = new Set(raid.groups.filter(g => g.completed).map(g => g.id));
+                const min = parseFloat(raid.minIlevel), max = parseFloat(raid.maxIlevel);
+                const eligible = (c) => { const il = parseFloat(c.ilvl) || 0; return !((!isNaN(min) && il < min) || (!isNaN(max) && il > max)); };
+                const pool = characters.filter(c => !locked.has(raid.assignments[c.id]) && eligible(c));
+                if (!pool.length) return showAlert(t('autoEmpty'));
+                showConfirm(t('autoConfirm'), () => {
+                    const perLobby = raid.mode === 4 ? 1 : 2;
+                    const need = Math.ceil(pool.length / 4);
+                    const groups = [...raid.groups];
+                    const freeIdx = () => groups.map((g, i) => (g.completed ? -1 : i)).filter(i => i >= 0);
+                    let stamp = 0;
+                    const pushGroup = () => groups.push({ id: `party${Date.now()}_${stamp++}`, title: t('groupN', { n: groups.length + 1 }), completed: false });
+                    while (freeIdx().length < need) pushGroup();
+                    if (perLobby === 2 && groups.length % 2 === 1) pushGroup();
+                    const free = freeIdx();
+                    // O planejador trabalha com os grupos livres em ordem (pares consecutivos = lobby de 8)
+                    const plan = planParties(
+                        pool.map(c => ({ roster: c.roster, ilvl: parseFloat(c.ilvl) || 0, support: c.primaryRole === 'Suporte', syn: getSynergies(c) })),
+                        need, perLobby
+                    );
+                    const assignments = {};
+                    Object.entries(raid.assignments).forEach(([cid, loc]) => { if (locked.has(loc)) assignments[cid] = loc; });
+                    plan.forEach((members, gi) => { members.forEach(pi => { assignments[pool[pi].id] = groups[free[gi]].id; }); });
+                    updateActiveRaid(r => ({ ...r, groups, assignments }));
+                    // Avisos
+                    const lines = [t('autoDone', { n: pool.length, g: plan.filter(m => m.length).length })];
+                    const full = plan.filter(m => m.length);
+                    const noSup = full.filter(m => !m.some(pi => pool[pi].primaryRole === 'Suporte')).length;
+                    const anySup = pool.some(c => c.primaryRole === 'Suporte');
+                    if (anySup && noSup) lines.push(t('autoWarnNoSup', { n: noSup }));
+                    const dup = full.filter(m => new Set(m.map(pi => pool[pi].roster)).size < m.length).length;
+                    if (dup) lines.push(t('autoWarnDup', { n: dup }));
+                    const last = full[full.length - 1];
+                    if (last && last.length < 4) lines.push(t('autoWarnPartial', { n: last.length }));
+                    const left = characters.filter(c => !locked.has(raid.assignments[c.id]) && !eligible(c)).length;
+                    if (left) lines.push(t('autoWarnLeft', { n: left }));
+                    if (lines.length > 1) setTimeout(() => showAlert(lines.join('\n')), 0);
+                });
+            };
+
             // Desfaz todas as PTs de uma vez: todos os personagens voltam para os disponíveis
             const clearAllGroups = () => {
                 const n = characters.filter(c => { const loc = activeRaid.assignments[c.id]; return loc && loc !== 'garage'; }).length;
@@ -1016,7 +1183,7 @@
                              onDragOver={(e) => { if(!isDisabled) { e.preventDefault(); e.stopPropagation(); setDragOverCharId(char.id); } }}
                              onDragLeave={(e) => { e.preventDefault(); if (dragOverCharId === char.id) setDragOverCharId(null); }}
                              onDrop={(e) => !isDisabled && handleDrop(e, currentLocation, char.id)}
-                             className={`group relative flex items-center justify-between p-2 rounded-lg border shadow-sm transition-all text-xs h-12
+                             className={`lo-card group relative flex items-center justify-between p-2 rounded-lg border shadow-sm transition-all text-xs h-12
                              ${isDisabled ? 'cursor-not-allowed opacity-70' : 'cursor-grab active:cursor-grabbing hover:brightness-115'} 
                              ${isDragOver && !isDisabled ? 'border-indigo-400 ring-2 ring-indigo-400/50 transform scale-[1.01]' : 'border-slate-700/40'}`}
                              style={{ 
@@ -1067,7 +1234,7 @@
                          onDragOver={(e) => { if(!isDisabled) { e.preventDefault(); e.stopPropagation(); setDragOverCharId(char.id); } }}
                          onDragLeave={(e) => { e.preventDefault(); if (dragOverCharId === char.id) setDragOverCharId(null); }}
                          onDrop={(e) => !isDisabled && handleDrop(e, currentLocation, char.id)}
-                         className={`group relative flex flex-col p-3 rounded-xl shadow-md transition-all border min-h-[96px] 
+                         className={`lo-card group relative flex flex-col p-3 rounded-xl shadow-md transition-all border min-h-[96px] 
                          ${isDisabled ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing hover:brightness-110'} 
                          ${isDragOver && !isDisabled ? 'border-indigo-400 ring-2 ring-indigo-400 transform scale-[1.02]' : 'border-slate-700/50'}`}
                          style={{ backgroundColor: bgColor }}>
@@ -1136,7 +1303,7 @@
                 return (
                     <div className={`relative flex flex-col bg-slate-800 rounded-xl border-2 p-4 flex-shrink-0 transition-all duration-300
                          ${isParty 
-                            ? (compact ? 'min-h-[290px] w-full border-slate-700/30 bg-slate-900/30' : 'min-h-[400px] w-80 border-slate-700/50') 
+                            ? (compact ? 'lo-zone min-h-[290px] w-full border-slate-700/30 bg-slate-900/30' : 'min-h-[400px] w-80 border-slate-700/50') 
                             : 'w-full min-h-[160px] border-slate-700/50 shadow-2xl bg-slate-800/40'
                          }
                          ${isCompleted ? 'opacity-50 grayscale-[0.5] border-green-950 bg-slate-850/50' : ''}`}
@@ -1288,7 +1455,7 @@
                         const hasLobbyDuplicates = checkDuplicatesInParty(charsG1) || checkDuplicatesInParty(charsG2);
 
                         return (
-                            <div key={`lobby-8-${index}`} className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-2xl flex flex-col gap-4 w-full max-w-[680px] hover:border-indigo-500/35 transition-all duration-300">
+                            <div key={`lobby-8-${index}`} className="lo-panel bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-2xl flex flex-col gap-4 w-full max-w-[680px] hover:border-indigo-500/35 transition-all duration-300">
                                 
                                 {/* Header do Lobby de Raid de 8 Players */}
                                 <div className="flex flex-wrap justify-between items-center border-b border-slate-700/80 pb-3 gap-2">
@@ -1359,7 +1526,7 @@
                         const ptSynergies = collectSynergies(ptChars);
                         const ptAvg = ptChars.length > 0 ? (ptChars.reduce((sum, c) => sum + Number(c.ilvl || 0), 0) / ptChars.length).toFixed(1) : null;
                         return (
-                            <div key={`single-${g1.id}`} className="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 shadow-xl flex flex-col gap-3 w-full max-w-[380px] hover:border-indigo-500/35 transition-all duration-300">
+                            <div key={`single-${g1.id}`} className="lo-panel bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 shadow-xl flex flex-col gap-3 w-full max-w-[380px] hover:border-indigo-500/35 transition-all duration-300">
                                 <div className="flex items-center justify-between border-b border-slate-700/70 pb-2">
                                     <span className="text-[10px] font-black tracking-widest uppercase text-indigo-300">{t('ptFrame', { n: index + 1 })}</span>
                                     {ptAvg && <span className="bg-slate-900/60 text-indigo-200 text-[10px] font-bold px-2 py-0.5 rounded border border-slate-700">{t('avgIlvl')}: {ptAvg}</span>}
@@ -1411,7 +1578,7 @@
                         </div>
                         <div className="flex items-center justify-center gap-3 sm:gap-6">
                             <img src={LOGO_SRC} alt="Logo Koij" className="h-14 w-14 sm:h-24 sm:w-24 md:h-28 md:w-28 object-contain select-none drop-shadow-[0_0_18px_rgba(129,140,248,0.35)] hover:scale-105 hover:rotate-3 transition-transform duration-300" draggable="false" />
-                            <h1 className="text-white uppercase text-3xl sm:text-6xl md:text-7xl tracking-[0.15em] sm:tracking-[0.3em] pl-[0.15em] sm:pl-[0.3em]" style={{ fontFamily: "'Montserrat', ui-sans-serif, system-ui, sans-serif", fontWeight: 200 }}>
+                            <h1 className="lo-title text-white uppercase text-3xl sm:text-6xl md:text-7xl tracking-[0.15em] sm:tracking-[0.3em] pl-[0.15em] sm:pl-[0.3em]" style={{ fontFamily: "'Montserrat', ui-sans-serif, system-ui, sans-serif", fontWeight: 200 }}>
                                 LOST ORGANIZER
                             </h1>
                             <div className="flex flex-col items-start self-end pb-1 sm:pb-3 gap-0.5 leading-none">
@@ -1455,7 +1622,7 @@
                     </div>
 
                     {/* Barra compacta da Raid Ativa */}
-                    <div className="max-w-[1700px] mx-auto mb-5 bg-slate-800 p-3 rounded-b-xl rounded-tr-xl shadow-lg border border-slate-700 flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div className="lo-bar max-w-[1700px] mx-auto mb-5 bg-slate-800 p-3 rounded-b-xl rounded-tr-xl shadow-lg border border-slate-700 flex flex-wrap items-center gap-2 sm:gap-3">
                         <input type="text" value={activeRaid.emoji} onChange={(e) => updateActiveRaid(r => ({ ...r, emoji: e.target.value }))} className="w-11 h-10 bg-slate-900/60 text-xl text-center rounded-lg border border-transparent hover:border-slate-600 focus:border-indigo-500 focus:outline-none transition-colors" title={t('raidIconTip')} aria-label={t('raidIconAria')} />
 
                         <input type="text" value={activeRaid.title} onChange={(e) => updateActiveRaid(r => ({ ...r, title: e.target.value }))} className="flex-1 min-w-[170px] h-10 bg-slate-900/60 text-lg sm:text-xl font-extrabold text-white px-3 rounded-lg border border-transparent hover:border-slate-600 focus:border-indigo-500 focus:outline-none transition-colors" title={t('raidTitleLabel')} aria-label={t('raidTitleLabel')} />
@@ -1473,6 +1640,8 @@
                         </div>
 
                         <button onClick={addGroup} className="h-10 px-3.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-lg flex items-center gap-1.5 shadow transition-all" title={t('addGroupTip')}><Icons.Plus size={16} /> {t('addGroup')}</button>
+
+                        <button onClick={autoBuild} className="h-10 px-3.5 bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white text-sm font-bold rounded-lg flex items-center gap-1.5 shadow transition-all" title={t('autoTip')}><Icons.Wand size={16} /> {t('autoBtn')}</button>
 
                         <button onClick={captureBoard} disabled={shotBusy} className="h-10 w-10 bg-slate-900/60 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all flex items-center justify-center border border-slate-700/60 disabled:opacity-50" title={t('shotTip')} aria-label={t('shotAria')}><Icons.Camera size={16} className={shotBusy ? 'animate-pulse' : ''} /></button>
 
@@ -1611,7 +1780,7 @@
                                 <div className="text-yellow-400 mb-4 flex justify-center">
                                     <Icons.ShieldAlert size={48} />
                                 </div>
-                                <h3 className="text-xl font-bold text-white mb-4">{alertDialog.message}</h3>
+                                <h3 className="text-xl font-bold text-white mb-4 whitespace-pre-line">{alertDialog.message}</h3>
                                 <button onClick={() => setAlertDialog({ isOpen: false, message: '' })} className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg transition-colors w-full">{t('ok')}</button>
                             </div>
                         </div>
